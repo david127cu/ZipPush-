@@ -3,6 +3,11 @@ package app.zippush
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -21,42 +26,90 @@ class MainActivity : Activity() {
     private lateinit var token: EditText
     private lateinit var email: EditText
     private lateinit var message: EditText
-    private lateinit var strip: CheckBox
+    private lateinit var strip: Switch
+    private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private lateinit var upload: Button
 
     override fun onCreate(state: Bundle?) {
+        val ui = Ui(this)
+        setTheme(if (ui.dark) android.R.style.Theme_Material_NoActionBar
+            else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(state)
         System.setProperty("user.home", filesDir.absolutePath) // JGit lo necesita
-        val box = LinearLayout(this).apply {
+        window.statusBarColor = ui.bg
+        window.navigationBarColor = ui.bg
+        if (!ui.dark) window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48)
+            setPadding(ui.dp(20), ui.dp(28), ui.dp(20), ui.dp(28))
         }
-        fun button(text: String, action: () -> Unit) = Button(this).also {
-            it.text = text
-            it.setOnClickListener { action() }
-            box.addView(it)
-        }
-        fun field(hint: String, type: Int = InputType.TYPE_TEXT_VARIATION_URI) = EditText(this).also {
-            it.hint = hint
-            it.inputType = InputType.TYPE_CLASS_TEXT or type
-            box.addView(it)
-        }
-        button("Elegir ZIP") {
+        page.addView(ui.text("ZipPush", 30f, strong = true))
+        page.addView(ui.text("Publica un ZIP en tu repositorio", 15f, ui.muted), ui.below(2))
+
+        val picker = ui.clickableCard()
+        title = ui.text("Ningún archivo seleccionado", 15f, strong = true)
+        picker.addView(title)
+        picker.addView(ui.text("Elegir ZIP", 14f, ui.accent, true), ui.below(8))
+        picker.setOnClickListener {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1)
         }
-        title = TextView(this).also { box.addView(it) }
-        repo = field("https://github.com/usuario/repo.git")
-        branch = field("Rama")
-        token = field("Token", InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        email = field("Correo para el commit", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
-        strip = CheckBox(this).also { it.text = "Quitar carpeta raíz del ZIP"; box.addView(it) }
-        message = field("Mensaje del commit", InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        button("Guardar datos") { if (save()) status.text = "Datos guardados" }
-        upload = button("Subir a GitHub") { confirm() }
-        status = TextView(this).also { box.addView(it) }
-        setContentView(ScrollView(this).apply { addView(box) })
+        page.addView(picker, ui.below(24))
+
+        val plain = InputType.TYPE_CLASS_TEXT
+        val target = ui.card()
+        target.addView(ui.text("Destino", 18f, strong = true))
+        repo = ui.input(target, "Repositorio", "https://github.com/usuario/repo.git",
+            plain or InputType.TYPE_TEXT_VARIATION_URI)
+        branch = ui.input(target, "Rama", "main", plain or InputType.TYPE_TEXT_VARIATION_URI)
+        token = ui.input(target, "Token", "github_pat_…", plain or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        page.addView(target, ui.below(12))
+
+        val commit = ui.card()
+        commit.addView(ui.text("Commit", 18f, strong = true))
+        email = ui.input(commit, "Correo", "tu@correo.com",
+            plain or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        message = ui.input(commit, "Mensaje", "Describe el cambio",
+            plain or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        strip = ui.toggle("Quitar carpeta raíz del ZIP")
+        commit.addView(strip, ui.below(10))
+        page.addView(commit, ui.below(12))
+
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            indeterminateTintList = ColorStateList.valueOf(ui.accent)
+            visibility = View.GONE
+        }
+        page.addView(progress, ui.below(12))
+        status = ui.text("", 14f, ui.muted).apply { gravity = Gravity.CENTER }
+        status.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable) {
+                val t = s.toString()
+                status.setTextColor(when {
+                    listOf("Error", "Primero", "Completa").any { t.startsWith(it) } -> ui.red
+                    t.startsWith("Subido") || t == "Datos guardados" -> ui.green
+                    else -> ui.muted
+                })
+            }
+        })
+        page.addView(status, ui.below(8))
+
+        upload = ui.button("Subir a GitHub", true).apply { setOnClickListener { confirm() } }
+        page.addView(upload, ui.below(12))
+        val keep = ui.button("Guardar datos", false)
+        keep.setOnClickListener { if (save()) status.text = "Datos guardados" }
+        page.addView(keep, ui.below(8))
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(ui.bg)
+            isFillViewport = true
+            addView(page)
+        })
     }
 
     @Deprecated("Suficiente para uso personal")
@@ -119,6 +172,9 @@ class MainActivity : Activity() {
         val mail = email.value(); val root = strip.isChecked
         val msg = message.value().ifEmpty { "Actualización" }
         upload.isEnabled = false
+        upload.alpha = 0.5f
+        upload.text = "Subiendo…"
+        progress.visibility = View.VISIBLE
         status.text = "Subiendo..."
         Thread {
             val zip = File(cacheDir, "in.zip")
@@ -132,7 +188,13 @@ class MainActivity : Activity() {
                 zip.delete()
                 work.deleteRecursively()
             }
-            runOnUiThread { status.text = result; upload.isEnabled = true }
+            runOnUiThread {
+                status.text = result
+                upload.isEnabled = true
+                upload.alpha = 1f
+                upload.text = "Subir a GitHub"
+                progress.visibility = View.GONE
+            }
         }.start()
     }
 }
