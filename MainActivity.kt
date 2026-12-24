@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.InputType
+import android.text.method.PasswordTransformationMethod
 import android.widget.*
 import org.json.JSONObject
 import java.io.File
@@ -30,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private lateinit var upload: Button
+    private lateinit var theme: TextView
 
     override fun onCreate(state: Bundle?) {
         val ui = Ui(this)
@@ -46,7 +48,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(20), ui.dp(28), ui.dp(20), ui.dp(28))
         }
-        page.addView(ui.text("ZipPush", 30f, strong = true))
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(ui.text("ZipPush", 30f, strong = true), LinearLayout.LayoutParams(0, -2, 1f))
+        theme = ui.link(if (ui.dark) "Tema claro" else "Tema oscuro") { ui.switchTheme() }
+        header.addView(theme)
+        page.addView(header)
         page.addView(ui.text("Publica un ZIP en tu repositorio", 15f, ui.muted), ui.below(2))
 
         val picker = ui.clickableCard()
@@ -66,6 +72,17 @@ class MainActivity : Activity() {
             plain or InputType.TYPE_TEXT_VARIATION_URI)
         branch = ui.input(target, "Rama", "main", plain or InputType.TYPE_TEXT_VARIATION_URI)
         token = ui.input(target, "Token", "github_pat_…", plain or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        var visible = false
+        lateinit var eye: TextView
+        eye = ui.link("Ver token") {
+            visible = !visible
+            val cursor = token.selectionEnd
+            token.transformationMethod =
+                if (visible) null else PasswordTransformationMethod.getInstance()
+            token.setSelection(cursor.coerceAtLeast(0))
+            eye.text = if (visible) "Ocultar token" else "Ver token"
+        }
+        target.addView(eye, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
         page.addView(target, ui.below(12))
 
         val commit = ui.card()
@@ -110,6 +127,29 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(page)
         })
+        state?.let { restore(it) }
+    }
+
+    private fun fields() = listOf(repo, branch, token, email, message)
+
+    // Al cambiar de tema la pantalla se recrea: se conserva lo escrito
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("uri", zipUri?.toString())
+        out.putString("project", project)
+        out.putString("title", title.text.toString())
+        out.putString("status", status.text.toString())
+        out.putBoolean("strip", strip.isChecked)
+        out.putStringArray("fields", fields().map { it.text.toString() }.toTypedArray())
+    }
+
+    private fun restore(state: Bundle) {
+        zipUri = state.getString("uri")?.let { Uri.parse(it) }
+        project = state.getString("project").orEmpty()
+        title.text = state.getString("title")
+        status.text = state.getString("status")
+        strip.isChecked = state.getBoolean("strip")
+        state.getStringArray("fields")?.let { v -> fields().forEachIndexed { i, f -> f.setText(v[i]) } }
     }
 
     @Deprecated("Suficiente para uso personal")
@@ -173,6 +213,7 @@ class MainActivity : Activity() {
         val msg = message.value().ifEmpty { "Actualización" }
         upload.isEnabled = false
         upload.alpha = 0.5f
+        theme.isEnabled = false
         upload.text = "Subiendo…"
         progress.visibility = View.VISIBLE
         status.text = "Subiendo..."
@@ -192,6 +233,7 @@ class MainActivity : Activity() {
                 status.text = result
                 upload.isEnabled = true
                 upload.alpha = 1f
+                theme.isEnabled = true
                 upload.text = "Subir a GitHub"
                 progress.visibility = View.GONE
             }

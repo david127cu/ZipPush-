@@ -14,8 +14,15 @@ import android.widget.*
 
 /** Sistema visual: colores, medidas y componentes (claro y oscuro). */
 class Ui(private val a: Activity) {
-    val dark = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-        Configuration.UI_MODE_NIGHT_YES
+    private val prefs = a.getSharedPreferences("ui", 0)
+    val dark = prefs.getBoolean("dark", a.resources.configuration.uiMode and
+        Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+
+    fun switchTheme() {
+        prefs.edit().putBoolean("dark", !dark).apply()
+        a.recreate()
+    }
+
     private fun c(light: String, night: String) = Color.parseColor(if (dark) night else light)
     val bg = c("#F6F7F9", "#0E1014")
     val surface = c("#FFFFFF", "#171A21")
@@ -91,6 +98,13 @@ class Ui(private val a: Activity) {
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         thumbTintList = ColorStateList(states, intArrayOf(accent, muted))
         trackTintList = ColorStateList(states, intArrayOf(accent, line))
+    }
+
+    fun link(label: String, action: () -> Unit) = text(label, 14f, accent, true).apply {
+        gravity = Gravity.CENTER
+        minHeight = dp(48)
+        setPadding(dp(8), 0, dp(8), 0)
+        setOnClickListener { action() }
     }
 
     fun button(label: String, primary: Boolean) = Button(a).apply {

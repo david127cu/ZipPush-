@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Flecha de subida cuyo cuerpo es una cremallera -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="5"
+        android:strokeLineJoin="round" android:pathData="M54,28L71,46H37Z" />
+    <path android:fillColor="#86A2FF"
+        android:pathData="M46,52h8v5h-8z M54,57h8v5h-8z M46,62h8v5h-8z M54,67h8v5h-8z M46,72h8v5h-8z M54,77h8v5h-8z" />
+</vector>
