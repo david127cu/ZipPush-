@@ -1,0 +1,39 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Ordenar archivos
+        run: |
+          mkdir -p src/main/java/app/zippush
+          cp AndroidManifest.xml src/main/
+          cp *.kt src/main/java/app/zippush/
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.9"
+
+      - run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ZipPush-apk
+          path: build/outputs/apk/debug/*.apk
+          if-no-files-found: error
