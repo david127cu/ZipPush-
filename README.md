@@ -20,11 +20,11 @@ Aplicación Android que sincroniza un repositorio de GitHub con el contenido de 
 
 1. Pulsa **Elegir ZIP**.
 2. La primera vez, indica la URL HTTPS del repositorio, la rama, el token y el correo del commit.
-3. Activa **Quitar carpeta raíz del ZIP** si todo el contenido está dentro de una sola carpeta.
-4. Escribe el mensaje del commit y pulsa **Subir a GitHub**.
-5. Revisa el destino y confirma.
+3. Escribe el mensaje del commit y pulsa **Subir a GitHub**.
+4. Revisa el destino y confirma.
 
 > **Importante:** la rama queda igual que el ZIP. Los archivos que no estén en él se eliminan.
+> Si todo el contenido del ZIP está dentro de una sola carpeta, la aplicación quita esa carpeta raíz automáticamente; si el contenido está suelto en la raíz, se sube tal cual.
 
 ## Identificación de proyectos
 

@@ -27,7 +27,6 @@ class MainActivity : Activity() {
     private lateinit var token: EditText
     private lateinit var email: EditText
     private lateinit var message: EditText
-    private lateinit var strip: Switch
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private lateinit var upload: Button
@@ -91,8 +90,6 @@ class MainActivity : Activity() {
             plain or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         message = ui.input(commit, "Mensaje", "Describe el cambio",
             plain or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        strip = ui.toggle("Quitar carpeta raíz del ZIP")
-        commit.addView(strip, ui.below(10))
         page.addView(commit, ui.below(12))
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -139,7 +136,6 @@ class MainActivity : Activity() {
         out.putString("project", project)
         out.putString("title", title.text.toString())
         out.putString("status", status.text.toString())
-        out.putBoolean("strip", strip.isChecked)
         out.putStringArray("fields", fields().map { it.text.toString() }.toTypedArray())
     }
 
@@ -148,7 +144,6 @@ class MainActivity : Activity() {
         project = state.getString("project").orEmpty()
         title.text = state.getString("title")
         status.text = state.getString("status")
-        strip.isChecked = state.getBoolean("strip")
         state.getStringArray("fields")?.let { v -> fields().forEachIndexed { i, f -> f.setText(v[i]) } }
     }
 
@@ -168,7 +163,6 @@ class MainActivity : Activity() {
         branch.setText(d.optString("branch", "main"))
         token.setText(d.optString("token"))
         email.setText(d.optString("email"))
-        strip.isChecked = d.optBoolean("strip", true)
         message.setText("Actualizar desde $file")
         status.text = if (d.length() == 0) "Proyecto nuevo: completa los datos" else "Datos recuperados"
     }
@@ -192,7 +186,7 @@ class MainActivity : Activity() {
             return false
         }
         store.save(project, JSONObject().put("repo", repo.value()).put("branch", branch.value())
-            .put("token", token.value()).put("email", email.value()).put("strip", strip.isChecked))
+            .put("token", token.value()).put("email", email.value()))
         return true
     }
 
@@ -209,7 +203,7 @@ class MainActivity : Activity() {
     private fun run() {
         val uri = zipUri!!
         val url = repo.value(); val ref = branch.value(); val key = token.value()
-        val mail = email.value(); val root = strip.isChecked
+        val mail = email.value()
         val msg = message.value().ifEmpty { "Actualización" }
         upload.isEnabled = false
         upload.alpha = 0.5f
@@ -222,7 +216,7 @@ class MainActivity : Activity() {
             val work = File(cacheDir, "repo")
             val result = try {
                 contentResolver.openInputStream(uri)!!.use { i -> zip.outputStream().use { i.copyTo(it) } }
-                GitUpdater.update(work, zip, url, ref, key, mail, msg, root)
+                GitUpdater.update(work, zip, url, ref, key, mail, msg)
             } catch (e: Throwable) {
                 "Error: ${e.message ?: e.javaClass.simpleName}"
             } finally {

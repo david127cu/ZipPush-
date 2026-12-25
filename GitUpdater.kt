@@ -10,7 +10,7 @@ import java.util.zip.ZipFile
 
 object GitUpdater {
     fun update(work: File, zip: File, url: String, branch: String, token: String,
-               email: String, message: String, stripRoot: Boolean): String {
+               email: String, message: String): String {
         work.deleteRecursively()
         val creds = UsernamePasswordCredentialsProvider("x-access-token", token)
         return Git.cloneRepository().setURI(url).setDirectory(work).setBranch(branch)
@@ -23,7 +23,7 @@ object GitUpdater {
                 repo.config.save()
 
                 work.listFiles()!!.filter { it.name != ".git" }.forEach { it.deleteRecursively() }
-                unzip(zip, work, stripRoot)
+                unzip(zip, work)
 
                 git.add().addFilepattern(".").call()
                 git.add().setUpdate(true).addFilepattern(".").call() // eliminados
@@ -43,15 +43,17 @@ object GitUpdater {
             }
     }
 
-    private fun unzip(source: File, dest: File, stripRoot: Boolean) = ZipFile(source).use { zip ->
+    private fun unzip(source: File, dest: File) = ZipFile(source).use { zip ->
         val files = zip.entries().toList()
             .filter { !it.isDirectory && !it.name.startsWith("__MACOSX/") }
         check(files.isNotEmpty()) { "El ZIP está vacío" }
-        val root = files.first().name.substringBefore('/') + "/"
-        val strip = stripRoot && files.all { it.name.startsWith(root) }
+        // Detección automática: solo se quita la carpeta raíz si TODO el
+        // contenido está dentro de una única carpeta de primer nivel.
+        val root = files.first().name.substringBefore('/')
+        val strip = root.isNotEmpty() && files.all { it.name.startsWith("$root/") }
         val base = dest.canonicalPath + File.separator
         for (entry in files) {
-            val name = if (strip) entry.name.removePrefix(root) else entry.name
+            val name = if (strip) entry.name.removePrefix("$root/") else entry.name
             if (name.split('/').any { it.equals(".git", true) }) continue
             val out = File(dest, name).canonicalFile
             check(out.path.startsWith(base)) { "Ruta no permitida en el ZIP: $name" }
