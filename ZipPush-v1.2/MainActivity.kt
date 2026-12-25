@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(ui.text("ZipPush", 30f, strong = true), LinearLayout.LayoutParams(0, -2, 1f))
-        theme = ui.link(if (ui.dark) "Tema claro" else "Tema oscuro") { ui.switchTheme() }
+        theme = ui.link(ui.nextTheme) { ui.switchTheme() }
         header.addView(theme)
         page.addView(header)
         page.addView(ui.text("Publica un ZIP en tu repositorio", 15f, ui.muted), ui.below(2))

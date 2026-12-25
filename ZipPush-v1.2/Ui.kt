@@ -12,26 +12,39 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 
-/** Sistema visual: colores, medidas y componentes (claro y oscuro). */
+/** Sistema visual: colores, medidas y componentes (claro, oscuro y neon). */
 class Ui(private val a: Activity) {
     private val prefs = a.getSharedPreferences("ui", 0)
-    val dark = prefs.getBoolean("dark", a.resources.configuration.uiMode and
-        Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+
+    /** "light", "dark" o "neon". Sin preferencia guardada: modo noche del sistema. */
+    val mode = prefs.getString("theme", null) ?: run {
+        val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        if (prefs.getBoolean("dark", night)) "dark" else "light" // migra la preferencia antigua
+    }
+    val dark = mode != "light" // neon también se apoya en la base oscura
+    val nextTheme = when (mode) {
+        "light" -> "Tema oscuro"
+        "dark" -> "Tema neon"
+        else -> "Tema claro"
+    }
 
     fun switchTheme() {
-        prefs.edit().putBoolean("dark", !dark).apply()
+        val next = when (mode) { "light" -> "dark"; "dark" -> "neon"; else -> "light" }
+        prefs.edit().putString("theme", next).apply()
         a.recreate()
     }
 
-    private fun c(light: String, night: String) = Color.parseColor(if (dark) night else light)
-    val bg = c("#F6F7F9", "#0E1014")
-    val surface = c("#FFFFFF", "#171A21")
-    val ink = c("#111318", "#F3F4F6")
-    val muted = c("#667085", "#98A1B2")
-    val line = c("#E4E7EC", "#2A2F3A")
-    val accent = c("#2F5BEA", "#86A2FF")
-    val green = c("#067647", "#6CE9A6")
-    val red = c("#B42318", "#FDA29B")
+    private fun c(light: String, dark: String, neon: String) = Color.parseColor(
+        when (mode) { "light" -> light; "neon" -> neon; else -> dark })
+    val bg = c("#F6F7F9", "#0E1014", "#060312")
+    val surface = c("#FFFFFF", "#171A21", "#120A2A")
+    val ink = c("#111318", "#F3F4F6", "#EDEBFF")
+    val muted = c("#667085", "#98A1B2", "#8C86B8")
+    val line = c("#E4E7EC", "#2A2F3A", "#2C1E55")
+    val accent = c("#2F5BEA", "#86A2FF", "#00F0FF") // cian neón
+    val green = c("#067647", "#6CE9A6", "#39FF14")  // verde neón
+    val red = c("#B42318", "#FDA29B", "#FF2D6F")    // rosa neón
     private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
