@@ -30,7 +30,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private lateinit var upload: Button
-    private lateinit var theme: TextView
+    private lateinit var theme: ImageView
 
     override fun onCreate(state: Bundle?) {
         val ui = Ui(this)
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(ui.text("ZipPush", 30f, strong = true), LinearLayout.LayoutParams(0, -2, 1f))
-        theme = ui.link(ui.nextTheme) { ui.switchTheme() }
+        theme = ui.themeIcon { ui.switchTheme() }
         header.addView(theme)
         page.addView(header)
         page.addView(ui.text("Publica un ZIP en tu repositorio", 15f, ui.muted), ui.below(2))

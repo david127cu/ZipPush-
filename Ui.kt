@@ -23,16 +23,37 @@ class Ui(private val a: Activity) {
         if (prefs.getBoolean("dark", night)) "dark" else "light" // migra la preferencia antigua
     }
     val dark = mode != "light" // neon también se apoya en la base oscura
-    val nextTheme = when (mode) {
-        "light" -> "Tema oscuro"
-        "dark" -> "Tema neon"
-        else -> "Tema claro"
-    }
 
     fun switchTheme() {
         val next = when (mode) { "light" -> "dark"; "dark" -> "neon"; else -> "light" }
         prefs.edit().putString("theme", next).apply()
         a.recreate()
+    }
+
+    /** Icono del tema actual (sol, luna o tubo de neón); al pulsarlo se alterna. */
+    fun themeIcon(action: () -> Unit): ImageView {
+        val icon = when (mode) {
+            "light" -> R.drawable.ic_theme_light
+            "dark" -> R.drawable.ic_theme_dark
+            else -> R.drawable.ic_theme_neon
+        }
+        val label = when (mode) {
+            "light" -> "Tema claro"
+            "dark" -> "Tema oscuro"
+            else -> "Tema neon"
+        }
+        return ImageView(a).apply {
+            setImageResource(icon)
+            contentDescription = "$label: pulsa para cambiar de tema"
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+                .apply { gravity = Gravity.CENTER_VERTICAL }
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            foreground = RippleDrawable(
+                ColorStateList.valueOf((accent and 0x00FFFFFF) or 0x22000000), null, null)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
     }
 
     private fun c(light: String, dark: String, neon: String) = Color.parseColor(
