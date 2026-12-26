@@ -49,6 +49,7 @@ class MainActivity : Activity() {
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(ui.text("ZipPush", 30f, strong = true), LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(ui.settingsIcon { startActivity(Intent(this, SettingsActivity::class.java)) })
         theme = ui.themeIcon { ui.switchTheme() }
         header.addView(theme)
         page.addView(header)

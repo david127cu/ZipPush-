@@ -8,6 +8,7 @@ Aplicación Android que sincroniza un repositorio de GitHub con el contenido de 
 - Cifra esos datos con Android Keystore.
 - Refleja archivos nuevos, modificados y eliminados.
 - Permite ver el token y alternar entre tema claro, oscuro y neon.
+- Ajustes con la lista de ZIPs recordados: selecciona uno y edita sus datos.
 - Pide confirmación antes de publicar y nunca fuerza el push.
 
 ## Requisitos

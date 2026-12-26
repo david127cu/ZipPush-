@@ -38,4 +38,7 @@ class Store(context: Context) {
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
         JSONObject(String(c.doFinal(b, 12, b.size - 12)))
     }.getOrNull()
+
+    /** Nombres de todos los proyectos recordados. */
+    fun projects(): List<String> = prefs.all.keys.sorted()
 }

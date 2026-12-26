@@ -1,5 +1,7 @@
 package app.zippush
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -10,6 +12,10 @@ import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
+import android.view.ViewGroup
+import android.view.animation.PathInterpolator
+import android.view.animation.ViewAnimationUtils
 import android.widget.*
 
 /** Sistema visual: colores, medidas y componentes (claro, oscuro y neon). */
@@ -24,27 +30,29 @@ class Ui(private val a: Activity) {
     }
     val dark = mode != "light" // neon también se apoya en la base oscura
 
+    /** Tema que se aplicará al pulsar el ícono (ciclo claro → oscuro → neon). */
+    private val next = when (mode) { "light" -> "dark"; "dark" -> "neon"; else -> "light" }
+
     fun switchTheme() {
-        val next = when (mode) { "light" -> "dark"; "dark" -> "neon"; else -> "light" }
         prefs.edit().putString("theme", next).apply()
         a.recreate()
     }
 
-    /** Icono del tema actual (sol, luna o tubo de neón); al pulsarlo se alterna. */
+    /** Ícono del *siguiente* tema (el que se aplicará al tocarlo); al pulsarlo se alterna. */
     fun themeIcon(action: () -> Unit): ImageView {
-        val icon = when (mode) {
+        val icon = when (next) {
             "light" -> R.drawable.ic_theme_light
             "dark" -> R.drawable.ic_theme_dark
             else -> R.drawable.ic_theme_neon
         }
-        val label = when (mode) {
+        val label = when (next) {
             "light" -> "Tema claro"
             "dark" -> "Tema oscuro"
             else -> "Tema neon"
         }
         return ImageView(a).apply {
             setImageResource(icon)
-            contentDescription = "$label: pulsa para cambiar de tema"
+            contentDescription = "Cambiar a $label: pulsa para cambiar de tema"
             layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
                 .apply { gravity = Gravity.CENTER_VERTICAL }
             setPadding(dp(6), dp(6), dp(6), dp(6))
@@ -54,6 +62,21 @@ class Ui(private val a: Activity) {
             isFocusable = true
             setOnClickListener { action() }
         }
+    }
+
+    /** Ícono de ajustes (engranaje); abre la pantalla de ajustes. */
+    fun settingsIcon(action: () -> Unit): ImageView = ImageView(a).apply {
+        setImageResource(R.drawable.ic_settings)
+        setColorFilter(muted)
+        contentDescription = "Ajustes"
+        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            .apply { gravity = Gravity.CENTER_VERTICAL }
+        setPadding(dp(9), dp(9), dp(9), dp(9))
+        foreground = RippleDrawable(
+            ColorStateList.valueOf((accent and 0x00FFFFFF) or 0x22000000), null, null)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { action() }
     }
 
     private fun c(light: String, dark: String, neon: String) = Color.parseColor(
@@ -101,6 +124,18 @@ class Ui(private val a: Activity) {
         isClickable = true
         isFocusable = true
     }
+
+    /** Fila clicable para listas; se resalta cuando está activa. */
+    fun row(label: String, active: Boolean, action: () -> Unit) =
+        text(label, 15f, strong = true).apply {
+            setTextColor(if (active) accent else ink)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            minHeight = dp(48)
+            background = ripple(if (active) line else surface, if (active) accent else line, 12)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
 
     fun input(parent: LinearLayout, label: String, example: String, type: Int): EditText {
         val caption = text(label, 13f, muted, true)
