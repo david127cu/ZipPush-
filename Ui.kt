@@ -1,7 +1,5 @@
 package app.zippush
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -12,10 +10,6 @@ import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.ViewTreeObserver
-import android.view.ViewGroup
-import android.view.animation.PathInterpolator
-import android.view.animation.ViewAnimationUtils
 import android.widget.*
 
 /** Sistema visual: colores, medidas y componentes (claro, oscuro y neon). */
